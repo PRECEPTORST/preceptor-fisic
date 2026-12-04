@@ -693,6 +693,47 @@ function buildUserPromptBase(ctx: StudentContext, ragContext: string, notes?: st
 		);
 		lines.push('');
 	}
+	// Idoso: o teto por idade (IDOSO-002, PSE 7 aos 75+) foi desativado em
+	// 04/12/2026 a pedido dos doutores, porque idade sozinha não define
+	// intensidade máxima. A faixa inicial continua valendo como PRESCRIÇÃO, que
+	// é o lugar certo dela.
+	if ((age ?? 0) >= 60) {
+		lines.push('## FAIXA INICIAL DE INTENSIDADE (pessoa idosa)');
+		lines.push(
+			'- PSE 3 a 6 na escala de 0 a 10 é a faixa inicial frequente para quem não treina há um tempo. Intensidade maior é possível havendo avaliação, experiência, estabilidade clínica e acompanhamento: a idade sozinha não limita.'
+		);
+		lines.push(
+			'- O que pesa na decisão é fragilidade, histórico de quedas, limitação de mobilidade, comprometimento cardiovascular e resposta ao treino.'
+		);
+		lines.push('');
+	}
+	if (ctx.conditionTags.includes('dor_lombar_cronica')) {
+		lines.push('## PROGRESSÃO EM FASES (dor lombar crônica)');
+		lines.push(
+			'- Adaptação: caminhada, mobilidade confortável e controle motor básico. Passa de fase com boa tolerância e sem piora persistente.'
+		);
+		lines.push(
+			'- Desenvolvimento: fortalecimento de tronco, quadril e membros inferiores, mais atividade aeróbia. Passa de fase com melhora funcional e recuperação adequada.'
+		);
+		lines.push(
+			'- Consolidação: exercícios funcionais, resistência progressiva e movimentos da rotina do aluno.'
+		);
+		lines.push(
+			'- NÃO proibir por padrão flexão lombar, rotação de tronco, agachamento ou levantamento de carga: não há fundamento para proibição universal. O que se evita é carga ou amplitude não tolerada, progressão abrupta e repouso prolongado.'
+		);
+		lines.push('- Não existe teto único de PSE validado para dor lombar crônica.');
+		lines.push('');
+	}
+	if (ctx.conditionTags.includes('doenca_hepatica_compensada')) {
+		lines.push('## CIRROSE COMPENSADA');
+		lines.push(
+			'- Combinar aeróbio e resistido. O resistido é recomendado para preservar força e massa muscular, com atenção a sarcopenia e fragilidade, que são comuns nessa população.'
+		);
+		lines.push(
+			'- Intensidade individualizada pela capacidade funcional, com progressão conforme adaptação e recuperação. Monitorar fadiga, tolerância, força e funcionalidade.'
+		);
+		lines.push('');
+	}
 	// Cuidados do dia. O modelo escreve com as palavras dele, e o
 	// `garanteCuidadosDoDia` no pós-processamento cobre o que ele deixar de
 	// fora. Pedir aqui também evita que o plano fique com dois blocos dizendo a

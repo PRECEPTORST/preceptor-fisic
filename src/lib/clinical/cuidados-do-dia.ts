@@ -103,6 +103,34 @@ export const CUIDADOS_POR_TAG: Record<string, CuidadoDoDia[]> = {
 	dpoc_moderada: [cuidadoSpO2()],
 	dpoc_grave: [cuidadoSpO2()],
 	pos_covid_longo: [cuidadoSpO2()],
+	dor_lombar_cronica: [
+		{
+			parameter: 'Sinais de alerta da lombar (red flags)',
+			frequency: 'antes de iniciar o programa e a cada piora',
+			alert_threshold:
+				'Não treinar e encaminhar para avaliação médica diante de: déficit neurológico progressivo, alteração urinária ou intestinal recente, anestesia em sela, suspeita de fratura, infecção ou neoplasia. Dor que piora de forma progressiva com sintoma neurológico também interrompe o programa.',
+			fonte:
+				'WHO guideline for non-surgical management of chronic primary low back pain (2023), via parecer clínico PreceptorFISIC'
+		},
+		{
+			parameter: 'Resposta da dor em 24 a 48 h',
+			frequency: 'depois de cada progressão de carga',
+			alert_threshold:
+				'Piora que não volta ao basal em 24 a 48 h significa que a carga ou a amplitude passou do tolerado: regredir ao nível anterior. Repouso prolongado não é estratégia.',
+			fonte:
+				'WHO guideline for non-surgical management of chronic primary low back pain (2023), via parecer clínico PreceptorFISIC'
+		}
+	],
+	doenca_hepatica_descompensada: [
+		{
+			parameter: 'Sinais de descompensação hepática',
+			frequency: 'antes de cada sessão',
+			alert_threshold:
+				'Ascite não controlada, encefalopatia ativa, sangramento recente ou instabilidade hemodinâmica: não treinar, suspender a prescrição e encaminhar para avaliação especializada.',
+			fonte:
+				'Malnutrition, Frailty, and Sarcopenia in Patients With Cirrhosis: 2021 Practice Guidance by the AASLD (Lai et al., 2021)'
+		}
+	],
 	hipertensao_nao_controlada: [
 		{
 			parameter: 'Pressão arterial de repouso',
@@ -144,14 +172,22 @@ export const CUIDADOS_POR_TAG: Record<string, CuidadoDoDia[]> = {
 	]
 };
 
+/**
+ * Escada de SpO2, no lugar do corte seco em 88%.
+ *
+ * O parecer dos doutores (04/12/2026) aprovou 88% como gatilho conservador e
+ * recusou tratá-lo como parada definitiva universal: a conduta muda conforme a
+ * faixa e os sintomas, e quem tem hipoxemia basal ou oxigenoterapia tem meta
+ * própria, definida pelo doutor.
+ */
 function cuidadoSpO2(): CuidadoDoDia {
 	return {
 		parameter: 'Saturação de oxigênio (SpO2)',
 		frequency: 'antes e durante a sessão',
 		alert_threshold:
-			'Interromper o esforço se a SpO2 cair abaixo de 88%. Atenção também a dispneia desproporcional e aumento da tosse ou do catarro em relação ao habitual.',
+			'90% ou mais, com aluno estável: manter como prescrito. Entre 88% e 89%: reduzir a intensidade e reavaliar sintomas e tendência. Abaixo de 88%: pausar o esforço, confirmar a leitura do oxímetro e avaliar a recuperação. Saturação persistentemente baixa ou com sintomas importantes: encerrar a sessão e encaminhar. Dor torácica, síncope, confusão ou desconforto respiratório intenso: interromper na hora e acionar atendimento. Quem tem hipoxemia basal ou oxigenoterapia prescrita segue a meta individual definida pelo doutor.',
 		fonte:
-			'GOLD 2025 — Global Strategy for Prevention, Diagnosis and Management of COPD (2025 Report)'
+			'An Official ATS/ERS Statement: Key Concepts and Advances in Pulmonary Rehabilitation (Spruit et al., 2013)'
 	};
 }
 
