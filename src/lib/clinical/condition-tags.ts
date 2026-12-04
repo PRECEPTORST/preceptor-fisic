@@ -151,12 +151,22 @@ export function deriveTagsFromDiagnosisLabels(labels: string[]): string[] {
 			);
 		}
 		if (/dislipid|colesterol/.test(label)) tags.add('dislipidemia');
-		if (/dhgna|hep[aá]ti|cirrose/.test(label)) {
+		// Compensada e descompensada classificam CIRROSE, não toda doença
+		// hepática. Era o que o parecer dos doutores corrigiu em 04/12/2026:
+		// antes, esteatose e hepatite caíam como "hepática compensada" e
+		// levavam as mesmas tags de quem tem cirrose.
+		if (/cirrose|cirr[oó]tic/.test(label)) {
 			tags.add(
-				/descompensad|child[\s-]*pugh\s*[bc]|ascite|encefalopatia|varizes\s*esof/.test(label)
+				/descompensad|child[\s-]*pugh\s*[bc]|ascite|encefalopatia|varizes\s*esof|hemorragia\s*varic/.test(
+					label
+				)
 					? 'doenca_hepatica_descompensada'
 					: 'doenca_hepatica_compensada'
 			);
+		} else if (/dhgna|esteatose\s*hep|hep[aá]tit|hep[aá]tica|f[ií]gado/.test(label)) {
+			// Doença hepática sem cirrose: o parecer pede tratar separado, porque
+			// a prescrição não tem o mesmo cuidado da cirrose.
+			tags.add('doenca_hepatica_sem_cirrose');
 		}
 	}
 	return Array.from(tags);

@@ -105,3 +105,33 @@ describe('garanteCuidadosDoDia', () => {
 		expect(garanteCuidadosDoDia<Mon>(undefined as never, ['hiv']).length).toBeGreaterThan(0);
 	});
 });
+
+describe('parecer dos doutores de 04/12/2026', () => {
+	it('DPOC traz a escada de SpO2, não o corte seco em 88%', () => {
+		const t = cuidadosDoDia(['dpoc_grave'])
+			.map((c) => c.alert_threshold)
+			.join(' ');
+		expect(t).toMatch(/90%/);
+		expect(t).toMatch(/88% e 89%/);
+		expect(t).toMatch(/abaixo de 88%/i);
+		expect(t).toMatch(/hipoxemia basal|oxigenoterapia/i);
+	});
+
+	it('dor lombar crônica traz os sinais de alerta e a resposta em 24 a 48 h', () => {
+		const t = cuidadosDoDia(['dor_lombar_cronica'])
+			.map((c) => c.alert_threshold)
+			.join(' ');
+		expect(t).toMatch(/cauda equina|anestesia em sela/i);
+		expect(t).toMatch(/neoplasia/i);
+		expect(t).toMatch(/24 a 48 h/);
+	});
+
+	it('cirrose descompensada traz ascite, encefalopatia e sangramento', () => {
+		const t = cuidadosDoDia(['doenca_hepatica_descompensada'])
+			.map((c) => c.alert_threshold)
+			.join(' ');
+		expect(t).toMatch(/ascite/i);
+		expect(t).toMatch(/encefalopatia/i);
+		expect(t).toMatch(/sangramento/i);
+	});
+});

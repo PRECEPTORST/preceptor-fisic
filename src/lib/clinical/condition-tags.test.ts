@@ -71,6 +71,11 @@ describe('deriveTagsFromDiagnosisLabels — tags que as regras clínicas esperam
 			'ic_compensada',
 			'ic_descompensada',
 			'pcd',
+			'doenca_hepatica_sem_cirrose',
+			'pos_transplante_cardiaco',
+			'reabilitacao_cardiaca_internado',
+			'idoso_pre_fragil',
+			'idoso_robusto',
 			'idoso_fragil',
 			'idoso_robusto',
 			'sarcopenia',
@@ -233,7 +238,10 @@ describe('deriveTagsFromDiagnosisLabels — gravidade e estágio que se perdiam'
 		['amputação transtibial', 'pcd'],
 		['tendinopatia patelar', 'tendinopatia_patelar'],
 		['cirrose descompensada', 'doenca_hepatica_descompensada'],
-		['esteatose hepática', 'doenca_hepatica_compensada']
+		// Esteatose não é cirrose: o parecer dos doutores de 04/12/2026 separou as
+		// duas, porque compensada e descompensada classificam cirrose.
+		['esteatose hepática', 'doenca_hepatica_sem_cirrose'],
+		['cirrose hepática', 'doenca_hepatica_compensada']
 	])('"%s" → %s', (label, esperado) => {
 		expect(deriveTagsFromDiagnosisLabels([label])).toContain(esperado);
 	});
