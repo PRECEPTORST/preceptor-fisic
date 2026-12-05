@@ -19,6 +19,8 @@
  *   --url <u>        link ou DOI da fonte
  *   --dry-run        extrai e fatia sem gravar nada nem gastar embedding
  *   --reingest       refaz os chunks de uma fonte já ingerida (mesmo arquivo)
+ *   --colunas        PDF de duas colunas: indexa cada página nas duas leituras,
+ *                    por coluna e na ordem original (artigo de revista)
  *   --resume         continua ingestão que caiu no meio, sem reembedar o que
  *                    já entrou (documento grande + erro da API de embedding)
  *
@@ -55,6 +57,20 @@ const EMBED_DIMS = 768;
 const CHUNK_ALVO = 4000;
 const CHUNK_MIN = 700;
 
+/**
+ * Quanto do fim de um chunk é repetido no começo do seguinte.
+ *
+ * Sem isso, frase que cai em cima da emenda fica partida e some da busca: no
+ * Malliaras, "performed with a resis" terminava um chunk e "tance equal to 3
+ * times body weight" começava o outro, então procurar pelo número não achava
+ * nada, mesmo com o texto inteiro gravado. 300 caracteres é cerca de duas
+ * frases, o bastante pra fechar a emenda sem inchar a base.
+ *
+ * Vale só pra ingestão nova. Fonte já indexada continua como está até alguém
+ * reingerir, e o custo de reingerir as 69 é embedding que não precisa gastar.
+ */
+const CHUNK_SOBREPOSICAO = 300;
+
 type Opts = {
 	title: string;
 	org: string;
@@ -65,6 +81,8 @@ type Opts = {
 	url: string | null;
 	dryRun: boolean;
 	resume: boolean;
+	/** Lê PDF de duas colunas coluna por coluna. Ver textoPorColuna. */
+	colunas: boolean;
 	reingest: boolean;
 };
 
@@ -134,13 +152,68 @@ function parseArgs(argv: string[]): { file: string; opts: Opts } {
 			url: get('url') ?? null,
 			dryRun: has('dry-run'),
 			reingest: has('reingest'),
-			resume: has('resume')
+			resume: has('resume'),
+			colunas: has('colunas')
 		}
 	};
 }
 
 /** Trecho de texto com a página de onde saiu (null fora de PDF). */
 type Trecho = { page: number | null; text: string };
+
+type ItemPdf = { str?: string; transform?: number[]; width?: number };
+
+/**
+ * Texto de uma página de PDF em DUAS COLUNAS, lido coluna por coluna.
+ *
+ * O caminho normal junta os itens na ordem interna do PDF, que num artigo de
+ * revista costuma pular de uma coluna pra outra no meio da frase. Foi o que
+ * aconteceu com o Malliaras: a extração perdeu a frase do leg press a 3 vezes
+ * o peso corporal e os números da aterrissagem, justamente a parte que
+ * explica por que salto é outra categoria de carga.
+ *
+ * O corte é no meio da página: item cujo x fica à esquerda do meio vai pra
+ * coluna da esquerda, o resto pra direita. Dentro de cada coluna, ordena de
+ * cima pra baixo e da esquerda pra direita.
+ *
+ * Se uma das colunas ficar com menos de 15% do texto da página, trata como
+ * página de coluna única e devolve na ordem original: título, tabela larga e
+ * folha de rosto não têm duas colunas, e forçar o corte nelas embaralharia o
+ * que hoje está certo.
+ */
+function textoPorColuna(items: ItemPdf[], view: number[]): string {
+	const limpa = (s: string) => s.replace(/\s+/g, ' ').trim();
+	const naOrdem = () => limpa(items.map((i) => i.str ?? '').join(' '));
+
+	const x0 = view?.[0] ?? 0;
+	const x1 = view?.[2] ?? 0;
+	if (!x1 || x1 <= x0) return naOrdem();
+	const meio = (x0 + x1) / 2;
+
+	const comPos = items.filter((i) => (i.str ?? '').trim() && Array.isArray(i.transform));
+	if (comPos.length === 0) return naOrdem();
+
+	const esq: ItemPdf[] = [];
+	const dir: ItemPdf[] = [];
+	for (const i of comPos) ((i.transform![4] ?? 0) < meio ? esq : dir).push(i);
+
+	const chars = (l: ItemPdf[]) => l.reduce((n, i) => n + (i.str ?? '').length, 0);
+	const total = chars(comPos);
+	const menor = Math.min(chars(esq), chars(dir));
+	if (total === 0 || menor / total < 0.15) return naOrdem();
+
+	// y cresce pra cima no PDF, então a leitura é do maior y pro menor. A
+	// tolerância de 2 pt agrupa o que está na mesma linha e saiu em pedaços.
+	const ordena = (l: ItemPdf[]) =>
+		[...l].sort((a, b) => {
+			const ay = a.transform![5] ?? 0;
+			const by = b.transform![5] ?? 0;
+			if (Math.abs(ay - by) > 2) return by - ay;
+			return (a.transform![4] ?? 0) - (b.transform![4] ?? 0);
+		});
+
+	return limpa([...ordena(esq), ...ordena(dir)].map((i) => i.str ?? '').join(' '));
+}
 
 async function extrair(file: string): Promise<{ trechos: Trecho[]; pageCount: number | null }> {
 	const ext = path.extname(file).toLowerCase();
@@ -162,12 +235,25 @@ async function extrair(file: string): Promise<{ trechos: Trecho[]; pageCount: nu
 		for (let p = 1; p <= doc.numPages; p++) {
 			const page = await doc.getPage(p);
 			const content = await page.getTextContent();
-			const text = content.items
+			const naOrdem = content.items
 				.map((i: unknown) => (i as { str?: string }).str ?? '')
 				.join(' ')
 				.replace(/\s+/g, ' ')
 				.trim();
-			if (text) trechos.push({ page: p, text });
+			if (!opts.colunas) {
+				if (naOrdem) trechos.push({ page: p, text: naOrdem });
+				continue;
+			}
+			// Com --colunas, a página entra nas DUAS leituras quando elas diferem.
+			// Medido no Malliaras: a leitura por coluna recupera a frase do leg
+			// press a 3 vezes o peso corporal, que a ordem original perdia, e
+			// perde "70% da contração voluntária máxima" e "every third day", que
+			// a ordem original tinha. Nenhuma das duas contém a outra, porque
+			// figura e tabela cortam o fluxo em lugares diferentes. Guardar as
+			// duas custa chunk e resolve: a busca acha a frase em qualquer uma.
+			const porColuna = textoPorColuna(content.items as ItemPdf[], page.view as number[]);
+			if (porColuna) trechos.push({ page: p, text: porColuna });
+			if (naOrdem && naOrdem !== porColuna) trechos.push({ page: p, text: naOrdem });
 		}
 		return { trechos, pageCount: doc.numPages };
 	}
@@ -238,7 +324,19 @@ function fatiar(trechos: Trecho[]): Trecho[] {
 		}
 		juntos.push({ ...c });
 	}
-	return juntos;
+
+	// Sobreposição: cada chunk começa repetindo o fim do anterior da MESMA
+	// página, pra frase que cai na emenda aparecer inteira em algum lugar.
+	// Ver CHUNK_SOBREPOSICAO.
+	return juntos.map((c, i) => {
+		const anterior = juntos[i - 1];
+		if (!anterior || anterior.page !== c.page) return c;
+		const cauda = anterior.text.slice(-CHUNK_SOBREPOSICAO);
+		// Começa a cauda num limite de palavra, senão a emenda entra cortada e
+		// o problema só muda de lugar.
+		const corte = cauda.indexOf(' ');
+		return { ...c, text: (corte >= 0 ? cauda.slice(corte + 1) : cauda) + ' ' + c.text };
+	});
 }
 
 const google = createGoogleGenerativeAI({
