@@ -57,6 +57,20 @@ const EMBED_DIMS = 768;
 const CHUNK_ALVO = 4000;
 const CHUNK_MIN = 700;
 
+/**
+ * Quanto do fim de um chunk é repetido no começo do seguinte.
+ *
+ * Sem isso, frase que cai em cima da emenda fica partida e some da busca: no
+ * Malliaras, "performed with a resis" terminava um chunk e "tance equal to 3
+ * times body weight" começava o outro, então procurar pelo número não achava
+ * nada, mesmo com o texto inteiro gravado. 300 caracteres é cerca de duas
+ * frases, o bastante pra fechar a emenda sem inchar a base.
+ *
+ * Vale só pra ingestão nova. Fonte já indexada continua como está até alguém
+ * reingerir, e o custo de reingerir as 69 é embedding que não precisa gastar.
+ */
+const CHUNK_SOBREPOSICAO = 300;
+
 type Opts = {
 	title: string;
 	org: string;
@@ -310,7 +324,19 @@ function fatiar(trechos: Trecho[]): Trecho[] {
 		}
 		juntos.push({ ...c });
 	}
-	return juntos;
+
+	// Sobreposição: cada chunk começa repetindo o fim do anterior da MESMA
+	// página, pra frase que cai na emenda aparecer inteira em algum lugar.
+	// Ver CHUNK_SOBREPOSICAO.
+	return juntos.map((c, i) => {
+		const anterior = juntos[i - 1];
+		if (!anterior || anterior.page !== c.page) return c;
+		const cauda = anterior.text.slice(-CHUNK_SOBREPOSICAO);
+		// Começa a cauda num limite de palavra, senão a emenda entra cortada e
+		// o problema só muda de lugar.
+		const corte = cauda.indexOf(' ');
+		return { ...c, text: (corte >= 0 ? cauda.slice(corte + 1) : cauda) + ' ' + c.text };
+	});
 }
 
 const google = createGoogleGenerativeAI({
