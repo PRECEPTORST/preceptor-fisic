@@ -103,6 +103,76 @@ export const CUIDADOS_POR_TAG: Record<string, CuidadoDoDia[]> = {
 	dpoc_moderada: [cuidadoSpO2()],
 	dpoc_grave: [cuidadoSpO2()],
 	pos_covid_longo: [cuidadoSpO2()],
+	// Guia de PCD dos doutores (2026), seção 3.3: o que adia a sessão vale pra
+	// qualquer tipo de deficiência, e os protocolos por tipo somam a isto.
+	pcd: [
+		{
+			parameter: 'Estado clínico no dia',
+			frequency: 'antes de cada sessão',
+			alert_threshold:
+				'Adiar diante de febre com repercussão sistêmica, infecção grave, desidratação importante, descompensação metabólica, instabilidade cardiovascular, suspeita de trombose, lesão aguda incompatível com exercício ou alteração neurológica recente. Dor torácica sugestiva de isquemia, síncope, dispneia intensa em repouso e sinal neurológico agudo exigem avaliação urgente.',
+			fonte:
+				'Guia de Prescrição de Exercício Físico para Pessoas com Deficiência — PreceptorFISIC (2026)'
+		}
+	],
+	lesao_medular: [
+		{
+			parameter: 'Pressão arterial e sinais de disreflexia autonômica',
+			frequency: 'antes e durante a sessão',
+			alert_threshold:
+				'Aumento súbito da PA sistólica acima de 20 mmHg em relação ao basal, sobretudo em T6 ou acima, com ou sem cefaleia, rubor ou sudorese: interromper, sentar ereto se possível, afrouxar compressões, medir PA e pulso a cada 1 a 2 min e acionar o protocolo de urgência. Não retomar a sessão sem avaliação.',
+			fonte:
+				'Guia de Prescrição de Exercício Físico para Pessoas com Deficiência — PreceptorFISIC (2026)'
+		},
+		{
+			parameter: 'Pele, pontos de apoio e temperatura',
+			frequency: 'antes e depois da sessão',
+			alert_threshold:
+				'Lesão por pressão, vermelhidão que não some, ou alteração térmica importante: suspender a modalidade que comprime a região e avaliar alternativa. Adiar diante de hipotensão sintomática persistente, suspeita de fratura ou infecção sistêmica.',
+			fonte:
+				'Guia de Prescrição de Exercício Físico para Pessoas com Deficiência — PreceptorFISIC (2026)'
+		}
+	],
+	amputacao_membro_inferior: [
+		{
+			parameter: 'Pele do coto, prótese e marcha',
+			frequency: 'antes e durante a sessão',
+			alert_threshold:
+				'Ferida, sangramento, falha protética, dor aguda ou instabilidade: interromper a modalidade. Ferida localizada pode impedir o apoio sem impedir outras modalidades. Adiar diante de infecção com repercussão clínica, suspeita de trombose ou complicação pós-operatória.',
+			fonte:
+				'Guia de Prescrição de Exercício Físico para Pessoas com Deficiência — PreceptorFISIC (2026)'
+		}
+	],
+	paralisia_cerebral: [
+		{
+			parameter: 'Qualidade do movimento, tônus e fadiga',
+			frequency: 'durante a sessão',
+			alert_threshold:
+				'Execução que se deteriora, mesmo com a FC na meta, pede redução de carga. Interromper diante de crise convulsiva, dor aguda, perda súbita de controle motor ou dificuldade respiratória. Epilepsia controlada não impede exercício.',
+			fonte:
+				'Guia de Prescrição de Exercício Físico para Pessoas com Deficiência — PreceptorFISIC (2026)'
+		}
+	],
+	deficiencia_visual: [
+		{
+			parameter: 'Sintomas oculares e orientação no espaço',
+			frequency: 'durante a sessão',
+			alert_threshold:
+				'Perda visual súbita, flashes novos, cortina visual ou dor ocular intensa: interromper e encaminhar com urgência. Adiar diante de alteração visual aguda ou restrição pós-operatória.',
+			fonte:
+				'Guia de Prescrição de Exercício Físico para Pessoas com Deficiência — PreceptorFISIC (2026)'
+		}
+	],
+	deficiencia_intelectual: [
+		{
+			parameter: 'Sinais observacionais de esforço',
+			frequency: 'durante toda a sessão',
+			alert_threshold:
+				'Não depender só do relato verbal: observar respiração, palidez, desconforto, coordenação e mudança em relação ao comportamento habitual. Interromper diante de sofrimento físico ou perda de segurança. Usar PSE apenas se a escala for compreendida.',
+			fonte:
+				'Guia de Prescrição de Exercício Físico para Pessoas com Deficiência — PreceptorFISIC (2026)'
+		}
+	],
 	dor_lombar_cronica: [
 		{
 			parameter: 'Sinais de alerta da lombar (red flags)',

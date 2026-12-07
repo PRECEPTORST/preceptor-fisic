@@ -93,11 +93,45 @@ export function deriveTagsFromDiagnosisLabels(labels: string[]): string[] {
 		if (/fibrila[çc][aã]o\s*atrial|\bfa\s*cr[oô]nica\b|\bfibrila[çc][aã]o\b/.test(label))
 			tags.add('fibrilacao_atrial');
 		if (
-			/defici[êe]ncia\s*(f[íi]sica|intelectual|visual|auditiva|m[úu]ltipla)|\bpcd\b|amputa[çc]|cadeirante|paraplegi|tetraplegi|para\s*atleta/.test(
+			/defici[êe]ncia\s*(f[íi]sica|intelectual|visual|auditiva|m[úu]ltipla)|\bpcd\b|amputa[çc]|cadeirante|paraplegi|tetraplegi|para\s*atleta|les[ãa]o\s*medular|paralisia\s*cerebral|s[íi]ndrome\s*de\s*down|trissomia\s*(do\s*)?21/.test(
 				label
 			)
 		)
 			tags.add('pcd');
+		// PCD por tipo. O guia dos doutores (2026) é explícito: lesão medular,
+		// amputação, paralisia cerebral, deficiência visual e intelectual não
+		// compartilham prescrição, então uma tag só ou não serve pra ninguém ou
+		// é genérica demais pra proteger alguém. A tag `pcd` continua como
+		// guarda-chuva, e estas somam a ela.
+		if (
+			/les[ãa]o\s*medular|lesionad[oa]\s*medular|paraplegi|tetraplegi|tetrapar|parapar/.test(label)
+		)
+			tags.add('lesao_medular');
+		// Nível da lesão: T6 ou acima é o corte da disreflexia autonômica.
+		const nivel = label.match(/\b([ct])\s*-?\s*(\d{1,2})\b/);
+		if (nivel && /les[ãa]o\s*medular|paraplegi|tetraplegi|medular/.test(label)) {
+			const [, letra, num] = nivel;
+			// Cervical é sempre acima de T6; torácica, só até T6.
+			if (letra === 'c' || Number(num) <= 6) tags.add('lesao_medular_t6_ou_acima');
+		}
+		// Tetraplegia é lesão cervical por definição, mesmo sem o nível escrito.
+		if (/tetraplegi|tetrapar/.test(label)) tags.add('lesao_medular_t6_ou_acima');
+		if (
+			/amputa[çc].*(membro\s*inferior|perna|coxa|p[ée]|joelho|transtibial|transfemoral)|transtibial|transfemoral/.test(
+				label
+			)
+		)
+			tags.add('amputacao_membro_inferior');
+		if (/paralisia\s*cerebral|\bpc\b\s*espástic|encefalopatia\s*cr[ôo]nica/.test(label))
+			tags.add('paralisia_cerebral');
+		if (/defici[êe]ncia\s*visual|cegueira|baixa\s*vis[ãa]o|\bcego\b/.test(label))
+			tags.add('deficiencia_visual');
+		if (/defici[êe]ncia\s*intelectual|intelectual/.test(label)) tags.add('deficiencia_intelectual');
+		if (/s[íi]ndrome\s*de\s*down|trissomia\s*(do\s*)?21/.test(label)) {
+			tags.add('sindrome_down');
+			// O guia trata Down como subprotocolo da deficiência intelectual.
+			tags.add('deficiencia_intelectual');
+		}
 		// Trimestre quando o label disser; sem informação, assume o segundo, que é
 		// o mais restritivo dos dois primeiros (GEST-001 já vale a partir dele).
 		if (/gestante|gr[aá]vid|gravidez|gesta[çc][aã]o/.test(label)) {

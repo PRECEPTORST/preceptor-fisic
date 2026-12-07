@@ -734,6 +734,37 @@ function buildUserPromptBase(ctx: StudentContext, ragContext: string, notes?: st
 		);
 		lines.push('');
 	}
+	// FITT-VP inicial do guia de PCD (2026). É prescrição, então vai no prompt:
+	// o guia é explícito que o diagnóstico sozinho não determina a dose, e as
+	// regras clínicas cuidam do monitoramento e do controle de intensidade.
+	if (ctx.conditionTags.includes('pcd')) {
+		lines.push('## PONTO DE PARTIDA (pessoa com deficiência)');
+		lines.push(
+			'- Aeróbio: 2 a 3 dias por semana, 10 a 30 min por sessão, fracionáveis, intensidade leve a moderada, progredindo conforme tolerância. A meta da OMS de 150 a 300 min semanais é alvo populacional, não condição pra haver benefício: dose menor já ajuda.'
+		);
+		lines.push(
+			'- Força: 2 a 3 dias não consecutivos, 1 a 3 séries de 8 a 15 repetições, carga submáxima ajustada à técnica e à recuperação. Priorizar grupos funcionais e evitar esforço máximo não avaliado.'
+		);
+		lines.push(
+			'- HIIT não entra como padrão inicial. Progredir uma variável por vez e registrar a adaptação usada.'
+		);
+		if (ctx.conditionTags.includes('lesao_medular')) {
+			lines.push(
+				'- Lesão medular crônica: meta de 20 min de aeróbio moderado a vigoroso 2 vezes por semana e 3 séries de força por grande grupo funcional 2 vezes por semana. Para saúde cardiometabólica, 30 min 3 vezes por semana. Começar abaixo dessas metas se precisar. Estabilizar tronco e pelve, travar a cadeira nos exercícios estacionários, adaptar empunhadura, e ergômetro de braços é opção.'
+			);
+		}
+		if (ctx.conditionTags.includes('paralisia_cerebral')) {
+			lines.push(
+				'- Paralisia cerebral: aeróbio 1 a 2 dias no início, progredindo a 3, pelo menos 20 min. Força 2 a 4 dias, 1 a 3 séries de 6 a 15 repetições, 50 a 85% de 1RM conforme a capacidade. Evidência limitada em comprometimento grave, então começar conservador. Dar tempo de execução e de recuperação.'
+			);
+		}
+		if (ctx.conditionTags.includes('amputacao_membro_inferior')) {
+			lines.push(
+				'- Amputação de membro inferior: progredir para pelo menos 60 min semanais moderados a vigorosos, com força 2 dias ou equilíbrio 3 dias. Treinar equilíbrio e transferência; bicicleta adaptada ou ergômetro de braços quando indicado.'
+			);
+		}
+		lines.push('');
+	}
 	// Cuidados do dia. O modelo escreve com as palavras dele, e o
 	// `garanteCuidadosDoDia` no pós-processamento cobre o que ele deixar de
 	// fora. Pedir aqui também evita que o plano fique com dois blocos dizendo a
